@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Playlist</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1d1f23;
+      --sub: #666c78;
+      --line: #e5e8ee;
+      --accent: #fa233b;
+      --accent-soft: #fff0f2;
+      --comment-bg: #f8f9fb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .header-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .title-input {
+      flex: 1;
+      min-width: 200px;
+      font-size: 20px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 8px;
+      color: var(--text);
+      background: transparent;
+    }
+    .title-input:focus {
+      outline: none;
+      border-color: var(--line);
+      background: #fafafa;
+    }
+
+    .view-title {
+      flex: 1;
+      min-width: 200px;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 6px 8px;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    button:hover { background: #f2f4f7; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { opacity: 0.9; }
+    button.small {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+    }
+    .search-bar select,
+    .search-bar input {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .search-bar input { flex: 1; min-width: 0; }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--sub);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .artist-group {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fcfcfd;
+    }
+    .artist-group:last-child { margin-bottom: 0; }
+
+    .artist-header {
+      margin-bottom: 10px;
+    }
+    .artist-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .artist-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+
+    .comment-input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--comment-bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 30px;
+    }
+    .comment-input:focus {
+      outline: none;
+      border-color: #c7cdd8;
+      background: #fff;
+    }
+    .comment-input::placeholder { color: #9aa1ad; }
+
+    .comment-view {
+      margin-top: 7px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--comment-bg);
+      border-left: 3px solid #d5dbe5;
+      color: #373c46;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .track-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .artwork {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #eee;
+    }
+
+    .track-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .track-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-artist {
+      font-size: 12px;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .apple-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+    }
+    .apple-link:hover { opacity: 0.85; }
+
+    .empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #222;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 상단: 제목 & 버튼 -->
+    <div class="card">
+      <div class="header-row">
+        <input id="playlistTitle" class="title-input" type="text" value="제이팝 플레이리스트" aria-label="플레이리스트 제목" />
+        <div id="viewTitle" class="view-title hidden">제이팝 플레이리스트</div>
+        <button id="copyLinkBtn" class="primary">공유 링크 복사</button>
+        <button id="clearBtn">전체 비우기</button>
+        <button id="forkToEditBtn" class="hidden">내 목록으로 편집하기</button>
+      </div>
+    </div>
+
+    <!-- 검색 영역 (편집 모드에서만 노출) -->
+    <div id="searchCard" class="card">
+      <div class="section-title">Apple Music 검색</div>
+      <form id="searchForm" class="search-bar">
+        <select id="countrySelect" aria-label="국가 선택">
+          <option value="KR">KR</option>
+          <option value="JP">JP</option>
+          <option value="US">US</option>
+        </select>
+        <input id="searchInput" type="text" placeholder="곡 제목이나 아티스트 입력" required />
+        <button type="submit" class="primary">검색</button>
+      </form>
+      <div id="searchResults" class="track-list" style="margin-top: 12px;"></div>
+    </div>
+
+    <!-- 플레이리스트 목록 (아티스트별 → 발매년도·앨범순 기본 정렬) -->
+    <div class="card">
+      <div class="section-title">
+        <span>전체</span>
+        <span id="trackCount">0곡</span>
+      </div>
+      <div id="playlistContainer"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const isViewMode = new URLSearchParams(location.search).get("view") === "1";
+
+    const state = {
+      title: "제이팝 플레이리스트",
+      tracks: [],
+      artistComments: {},
+      trackComments: {},
+      audio: new Audio(),
+      playingId: null,
+    };
+
+    const titleInput = document.getElementById("playlistTitle");
+    const viewTitle = document.getElementById("viewTitle");
+    const searchCard = document.getElementById("searchCard");
+    const countrySelect = document.getElementById("countrySelect");
+    const searchForm = document.getElementById("searchForm");
+    const searchInput = document.getElementById("searchInput");
+    const searchResults = document.getElementById("searchResults");
+    const playlistContainer = document.getElementById("playlistContainer");
+    const trackCount = document.getElementById("trackCount");
+    const copyLinkBtn = document.getElementById("copyLinkBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const forkToEditBtn = document.getElementById("forkToEditBtn");
+    const toast = document.getElementById("toast");
+
+    function getLangByCountry(country) {
+      if (country === "JP") return "ja_jp";
+      if (country === "KR") return "ko_kr";
+      return "en_us";
+    }
+
+    function hasNonLatinScript(text) {
+      return /[^\u0000-\u024F\s\d.,!?'"()\-&/:;@~+_=[\]{}|\\<>^`´¨]/.test(text || "");
+    }
+
+    function applyModeUI() {
+      if (isViewMode) {
+        titleInput.classList.add("hidden");
+        viewTitle.classList.remove("hidden");
+        searchCard.classList.add("hidden");
+        copyLinkBtn.classList.add("hidden");
+        clearBtn.classList.add("hidden");
+        forkToEditBtn.classList.remove("hidden");
+      } else {
+        titleInput.classList.remove("hidden");
+        viewTitle.classList.add("hidden");
+        searchCard.classList.remove("hidden");
+        copyLinkBtn.classList.remove("hidden");
+        clearBtn.classList.remove("hidden");
+        forkToEditBtn.classList.add("hidden");
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function getReleaseYear(track) {
+      if (!track.releaseDate) return "9999";
+      const match = String(track.releaseDate).match(/^(\d{4})/);
+      return match ? match[1] : "9999";
+    }
+
+    function getReleaseTime(track) {
+      const t = Date.parse(track.releaseDate || "");
+      return Number.isNaN(t) ? 9999999999999 : t;
+    }
+
+    function buildPayload() {
+      const payload = {
+        t: state.title.trim(),
+        ids: state.tracks.map(t => t.trackId),
+        ac: {},
+        tc: {},
+      };
+      Object.entries(state.artistComments).forEach(([k, v]) => {
+        if (v && v.trim()) payload.ac[k] = v.trim();
+      });
+      Object.entries(state.trackComments).forEach(([k, v]) => {
+        if (v && v.trim()) payload.tc[k] = v.trim();
+      });
+      return payload;
+    }
+
+    function buildShareURL(viewOnly) {
+      const payload = buildPayload();
+      const params = new URLSearchParams();
+      if (payload.t || payload.ids.length > 0) {
+        params.set("data", JSON.stringify(payload));
+      }
+      if (viewOnly) {
+        params.set("view", "1");
+      }
+      const query = params.toString();
+      return query ? `${location.origin}${location.pathname}?${query}` : `${location.origin}${location.pathname}`;
+    }
+
+    function syncURL() {
+      const params = new URLSearchParams(location.search);
+      const payload = buildPayload();
+      if (payload.t || payload.ids.length > 0) {
+        params.set("data", JSON.stringify(payload));
+      } else {
+        params.delete("data");
+      }
+      if (isViewMode) {
+        params.set("view", "1");
+      }
+      const query = params.toString();
+      const newUrl = query ? `${location.pathname}?${query}` : location.pathname;
+      history.replaceState(null, "", newUrl);
+    }
+
+    function togglePreview(track) {
+      if (!track.previewUrl) {
+        showToast("미리듣기가 제공되지 않는 곡입니다.");
+        return;
+      }
+      if (state.playingId === track.trackId && !state.audio.paused) {
+        state.audio.pause();
+        state.playingId = null;
+      } else {
+        state.audio.src = track.previewUrl;
+        state.audio.play().catch(() => showToast("재생할 수 없습니다."));
+        state.playingId = track.trackId;
+      }
+      renderPlaylist();
+      renderSearchResults(lastSearchResults);
+    }
+
+    state.audio.addEventListener("ended", () => {
+      state.playingId = null;
+      renderPlaylist();
+      renderSearchResults(lastSearchResults);
+    });
+
+    function createSearchTrackElement(track) {
+      const card = document.createElement("div");
+      card.className = "track-card";
+      const row = document.createElement("div");
+      row.className = "track-row";
+
+      const isPlaying = state.playingId === track.trackId && !state.audio.paused;
+      const isAdded = state.tracks.some(t => t.trackId === track.trackId);
+
+      const img = document.createElement("img");
+      img.className = "artwork";
+      img.src = track.artworkUrl100 || "";
+      img.alt = track.trackName || "";
+
+      const info = document.createElement("div");
+      info.className = "track-info";
+      const name = document.createElement("div");
+      name.className = "track-name";
+      name.textContent = track.trackName || "제목 없음";
+      const meta = document.createElement("div");
+      meta.className = "track-artist";
+      meta.textContent = `${track.artistName || ""} · ${track.collectionName || ""}`;
+      info.append(name, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "track-actions";
+
+      if (track.previewUrl) {
+        const playBtn = document.createElement("button");
+        playBtn.className = "small";
+        playBtn.textContent = isPlaying ? "정지" : "미리듣기";
+        playBtn.onclick = () => togglePreview(track);
+        actions.append(playBtn);
+      }
+
+      const addBtn = document.createElement("button");
+      addBtn.className = isAdded ? "small" : "small primary";
+      addBtn.textContent = isAdded ? "추가됨" : "추가";
+      addBtn.disabled = isAdded;
+      addBtn.onclick = () => {
+        if (!state.tracks.some(t => t.trackId === track.trackId)) {
+          state.tracks.push(track);
+          syncURL();
+          renderPlaylist();
+          renderSearchResults(lastSearchResults);
+          showToast("플레이리스트에 추가했습니다.");
+        }
+      };
+      actions.append(addBtn);
+
+      row.append(img, info, actions);
+      card.append(row);
+      return card;
+    }
+
+    let lastSearchResults = [];
+    function renderSearchResults(items) {
+      searchResults.innerHTML = "";
+      if (!items || items.length === 0) return;
+      items.forEach(track => searchResults.append(createSearchTrackElement(track)));
+    }
+
+    function renderPlaylist() {
+      playlistContainer.innerHTML = "";
+      trackCount.textContent = `${state.tracks.length}곡`;
+
+      if (state.tracks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = isViewMode
+          ? "표시할 수록곡이 없습니다."
+          : "아직 추가된 곡이 없습니다. 위에서 노래를 검색해 추가해 보세요.";
+        playlistContainer.append(empty);
+        return;
+      }
+
+      const artistMap = new Map();
+      state.tracks.forEach(track => {
+        const artist = track.artistName || "아티스트 미상";
+        if (!artistMap.has(artist)) artistMap.set(artist, []);
+        artistMap.get(artist).push(track);
+      });
+
+      const sortedArtists = [...artistMap.keys()].sort((a, b) => a.localeCompare(b, "ko"));
+
+      sortedArtists.forEach(artist => {
+        const tracks = [...artistMap.get(artist)].sort((a, b) => {
+          const yearA = getReleaseYear(a);
+          const yearB = getReleaseYear(b);
+          if (yearA !== yearB) return yearA.localeCompare(yearB);
+
+          const timeA = getReleaseTime(a);
+          const timeB = getReleaseTime(b);
+          if (timeA !== timeB) return timeA - timeB;
+
+          const albumA = a.collectionName || "";
+          const albumB = b.collectionName || "";
+          const albumCmp = albumA.localeCompare(albumB, "ko");
+          if (albumCmp !== 0) return albumCmp;
+
+          const numA = a.trackNumber || 999;
+          const numB = b.trackNumber || 999;
+          if (numA !== numB) return numA - numB;
+
+          return (a.trackName || "").localeCompare(b.trackName || "", "ko");
+        });
+
+        const artistCommentVal = (state.artistComments[artist] || "").trim();
+
+        const groupEl = document.createElement("div");
+        groupEl.className = "artist-group";
+
+        const headerEl = document.createElement("div");
+        headerEl.className = "artist-header";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "artist-name";
+        titleEl.innerHTML = `<span></span><span class="artist-count">${tracks.length}곡</span>`;
+        titleEl.firstElementChild.textContent = artist;
+        headerEl.append(titleEl);
+
+        if (isViewMode) {
+          if (artistCommentVal) {
+            const viewComment = document.createElement("div");
+            viewComment.className = "comment-view";
+            viewComment.textContent = artistCommentVal;
+            headerEl.append(viewComment);
+          }
+        } else {
+          const artistCommentInput = document.createElement("textarea");
+          artistCommentInput.className = "comment-input";
+          artistCommentInput.rows = 1;
+          artistCommentInput.placeholder = "이 아티스트에 대한 코멘트 (선택)";
+          artistCommentInput.value = state.artistComments[artist] || "";
+          artistCommentInput.addEventListener("input", () => {
+            state.artistComments[artist] = artistCommentInput.value;
+            syncURL();
+          });
+          headerEl.append(artistCommentInput);
+        }
+
+        groupEl.append(headerEl);
+
+        const listEl = document.createElement("div");
+        listEl.className = "track-list";
+
+        tracks.forEach(track => {
+          const card = document.createElement("div");
+          card.className = "track-card";
+
+          const row = document.createElement("div");
+          row.className = "track-row";
+
+          const isPlaying = state.playingId === track.trackId && !state.audio.paused;
+
+          const img = document.createElement("img");
+          img.className = "artwork";
+          img.src = track.artworkUrl100 || "";
+          img.alt = track.trackName || "";
+
+          const info = document.createElement("div");
+          info.className = "track-info";
+          const name = document.createElement("div");
+          name.className = "track-name";
+          name.textContent = track.trackName || "제목 없음";
+          const sub = document.createElement("div");
+          sub.className = "track-artist";
+          sub.textContent = track.collectionName || "";
+          info.append(name, sub);
+
+          const actions = document.createElement("div");
+          actions.className = "track-actions";
+
+          if (track.previewUrl) {
+            const playBtn = document.createElement("button");
+            playBtn.className = "small";
+            playBtn.textContent = isPlaying ? "정지" : "미리듣기";
+            playBtn.onclick = () => togglePreview(track);
+            actions.append(playBtn);
+          }
+
+          const link = document.createElement("a");
+          link.className = "apple-link";
+          link.href = track.trackViewUrl || "#";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Apple Music";
+          actions.append(link);
+
+          if (!isViewMode) {
+            const delBtn = document.createElement("button");
+            delBtn.className = "small";
+            delBtn.textContent = "삭제";
+            delBtn.onclick = () => {
+              if (state.playingId === track.trackId) {
+                state.audio.pause();
+                state.playingId = null;
+              }
+              state.tracks = state.tracks.filter(t => t.trackId !== track.trackId);
+              delete state.trackComments[String(track.trackId)];
+              syncURL();
+              renderPlaylist();
+              renderSearchResults(lastSearchResults);
+            };
+            actions.append(delBtn);
+          }
+
+          row.append(img, info, actions);
+          card.append(row);
+
+          const trackCommentVal = (state.trackComments[String(track.trackId)] || "").trim();
+          if (isViewMode) {
+            if (trackCommentVal) {
+              const viewComment = document.createElement("div");
+              viewComment.className = "comment-view";
+              viewComment.textContent = trackCommentVal;
+              card.append(viewComment);
+            }
+          } else {
+            const trackCommentInput = document.createElement("textarea");
+            trackCommentInput.className = "comment-input";
+            trackCommentInput.rows = 1;
+            trackCommentInput.placeholder = "이 곡에 대한 코멘트 (선택)";
+            trackCommentInput.value = state.trackComments[String(track.trackId)] || "";
+            trackCommentInput.addEventListener("input", () => {
+              state.trackComments[String(track.trackId)] = trackCommentInput.value;
+              syncURL();
+            });
+            card.append(trackCommentInput);
+          }
+
+          listEl.append(card);
+        });
+
+        groupEl.append(listEl);
+        playlistContainer.append(groupEl);
+      });
+    }
+
+    function preferOriginalMetadata(primary, secondary) {
+      if (!secondary) return primary;
+      const merged = { ...primary };
+      if (!hasNonLatinScript(merged.trackName) && hasNonLatinScript(secondary.trackName)) {
+        merged.trackName = secondary.trackName;
+      }
+      if (!hasNonLatinScript(merged.artistName) && hasNonLatinScript(secondary.artistName)) {
+        merged.artistName = secondary.artistName;
+      }
+      if (!hasNonLatinScript(merged.collectionName) && hasNonLatinScript(secondary.collectionName)) {
+        merged.collectionName = secondary.collectionName;
+      }
+      return merged;
+    }
+
+    async function fetchLookupByStore(ids, country) {
+      const lang = getLangByCountry(country);
+      const url = `https://itunes.apple.com/lookup?id=${encodeURIComponent(ids.join(","))}&country=${country}&lang=${lang}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return new Map((data.results || []).map(item => [String(item.trackId), item]));
+    }
+
+    searchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const term = searchInput.value.trim();
+      const country = countrySelect.value;
+      if (!term) return;
+
+      searchResults.innerHTML = `<div class="empty">검색 중...</div>`;
+      try {
+        const lang = getLangByCountry(country);
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=${country}&lang=${lang}&limit=8`;
+        const res = await fetch(url);
+        const data = await res.json();
+        let items = data.results || [];
+
+        if (items.length === 0) {
+          searchResults.innerHTML = `<div class="empty">검색 결과가 없습니다.</div>`;
+          return;
+        }
+
+        // 선택 국가에서 영문 표기만 내려온 곡은 JP/KR 스토어로 원어 메타데이터 보완 시도
+        const fallbackCountries = ["JP", "KR"].filter(c => c !== country);
+        for (const fbCountry of fallbackCountries) {
+          const idsToCheck = items
+            .filter(t => !hasNonLatinScript(t.trackName) || !hasNonLatinScript(t.artistName))
+            .map(t => t.trackId);
+          if (idsToCheck.length === 0) break;
+          const fbMap = await fetchLookupByStore(idsToCheck, fbCountry);
+          items = items.map(t => preferOriginalMetadata(t, fbMap.get(String(t.trackId))));
+        }
+
+        lastSearchResults = items;
+        renderSearchResults(lastSearchResults);
+      } catch {
+        searchResults.innerHTML = `<div class="empty">검색 중 오류가 발생했습니다.</div>`;
+      }
+    });
+
+    titleInput.addEventListener("input", () => {
+      state.title = titleInput.value;
+      const display = state.title.trim() || "My Playlist";
+      viewTitle.textContent = display;
+      document.title = display;
+      syncURL();
+    });
+
+    copyLinkBtn.addEventListener("click", async () => {
+      syncURL();
+      const shareUrl = buildShareURL(true);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("공유용 보기 링크를 복사했습니다.");
+      } catch {
+        prompt("아래 공유 링크를 복사해 주세요.", shareUrl);
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (state.tracks.length === 0) return;
+      if (!confirm("수록곡과 코멘트를 모두 삭제할까요?")) return;
+      state.audio.pause();
+      state.playingId = null;
+      state.tracks = [];
+      state.artistComments = {};
+      state.trackComments = {};
+      syncURL();
+      renderPlaylist();
+      renderSearchResults(lastSearchResults);
+    });
+
+    forkToEditBtn.addEventListener("click", () => {
+      location.href = buildShareURL(false);
+    });
+
+    async function loadFromURL() {
+      applyModeUI();
+      const params = new URLSearchParams(location.search);
+      const dataParam = params.get("data");
+
+      if (!dataParam) {
+        renderPlaylist();
+        return;
+      }
+
+      let payload;
+      try {
+        payload = JSON.parse(dataParam);
+      } catch {
+        renderPlaylist();
+        return;
+      }
+
+      if (payload.t) {
+        state.title = payload.t;
+        titleInput.value = payload.t;
+        viewTitle.textContent = payload.t;
+        document.title = payload.t;
+      }
+      if (payload.ac && typeof payload.ac === "object") state.artistComments = payload.ac;
+      if (payload.tc && typeof payload.tc === "object") state.trackComments = payload.tc;
+
+      const ids = Array.isArray(payload.ids) ? payload.ids : [];
+      if (ids.length === 0) {
+        renderPlaylist();
+        return;
+      }
+
+      playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
+      try {
+        const [jpMap, krMap] = await Promise.all([
+          fetchLookupByStore(ids, "JP").catch(() => new Map()),
+          fetchLookupByStore(ids, "KR").catch(() => new Map()),
+        ]);
+
+        state.tracks = ids
+          .map(id => {
+            const key = String(id);
+            const jpItem = jpMap.get(key);
+            const krItem = krMap.get(key);
+            if (!jpItem && !krItem) return null;
+            if (jpItem && krItem) {
+              // 일본어 문자가 있으면 JP 우선, 아니면 KR 우선
+              return hasNonLatinScript(jpItem.trackName)
+                ? preferOriginalMetadata(jpItem, krItem)
+                : preferOriginalMetadata(krItem, jpItem);
+            }
+            return jpItem || krItem;
+          })
+          .filter(Boolean);
+      } catch {
+        showToast("플레이리스트를 불러오지 못했습니다.");
+      }
+      renderPlaylist();
+    }
+
+    loadFromURL();
+  </script>
+</body>
+</html>

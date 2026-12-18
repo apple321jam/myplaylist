@@ -262,17 +262,6 @@
       justify-content: flex-end;
     }
 
-    .apple-link {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent);
-      text-decoration: none;
-      padding: 5px 8px;
-      border-radius: 8px;
-      background: var(--accent-soft);
-    }
-    .apple-link:hover { opacity: 0.85; }
-
     .empty {
       text-align: center;
       padding: 28px 12px;
@@ -496,29 +485,6 @@
       history.replaceState(null, "", newUrl);
     }
 
-    function togglePreview(track) {
-      if (!track.previewUrl) {
-        showToast("미리듣기가 제공되지 않는 곡입니다.");
-        return;
-      }
-      if (state.playingId === track.trackId && !state.audio.paused) {
-        state.audio.pause();
-        state.playingId = null;
-      } else {
-        state.audio.src = track.previewUrl;
-        state.audio.play().catch(() => showToast("재생할 수 없습니다."));
-        state.playingId = track.trackId;
-      }
-      renderPlaylist();
-      renderSearchResults(lastSearchResults);
-    }
-
-    state.audio.addEventListener("ended", () => {
-      state.playingId = null;
-      renderPlaylist();
-      renderSearchResults(lastSearchResults);
-    });
-
     function createSearchTrackElement(track) {
       const card = document.createElement("div");
       card.className = "track-card";
@@ -545,14 +511,6 @@
 
       const actions = document.createElement("div");
       actions.className = "track-actions";
-
-      if (track.previewUrl) {
-        const playBtn = document.createElement("button");
-        playBtn.className = "small";
-        playBtn.textContent = isPlaying ? "정지" : "미리듣기";
-        playBtn.onclick = () => togglePreview(track);
-        actions.append(playBtn);
-      }
 
       const addBtn = document.createElement("button");
       addBtn.className = isAdded ? "small" : "small primary";
@@ -691,22 +649,6 @@
 
           const actions = document.createElement("div");
           actions.className = "track-actions";
-
-          if (track.previewUrl) {
-            const playBtn = document.createElement("button");
-            playBtn.className = "small";
-            playBtn.textContent = isPlaying ? "정지" : "미리듣기";
-            playBtn.onclick = () => togglePreview(track);
-            actions.append(playBtn);
-          }
-
-          const link = document.createElement("a");
-          link.className = "apple-link";
-          link.href = track.trackViewUrl || "#";
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = "Apple Music";
-          actions.append(link);
 
           if (!isViewMode) {
             const delBtn = document.createElement("button");

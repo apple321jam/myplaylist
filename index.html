@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Playlist</title>
+  <title>김얼음의 플레이리스트</title>
   <style>
     :root {
       --bg: #f6f7f9;
@@ -855,7 +855,7 @@
 
     titleInput.addEventListener("input", () => {
       state.title = titleInput.value;
-      const display = state.title.trim() || "My Playlist";
+      const display = state.title.trim() || "김얼음의 플레이리스트";
       viewTitle.textContent = display;
       document.title = display;
       syncURL();

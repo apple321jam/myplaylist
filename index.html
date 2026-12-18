@@ -47,6 +47,28 @@
       flex-wrap: wrap;
     }
 
+    .list-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--sub);
+    }
+
+    .list-id-input {
+      width: 140px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fafafa;
+    }
+
     .title-input {
       flex: 1;
       min-width: 200px;
@@ -280,14 +302,22 @@
 </head>
 <body>
   <div class="container">
-    <!-- 상단: 제목 & 버튼 -->
+    <!-- 상단: 제목 & 버튼 & 목록 전환 -->
     <div class="card">
       <div class="header-row">
-        <input id="playlistTitle" class="title-input" type="text" value="제이팝 플레이리스트" aria-label="플레이리스트 제목" />
-        <div id="viewTitle" class="view-title hidden">제이팝 플레이리스트</div>
+        <input id="playlistTitle" class="title-input" type="text" value="나만의 플레이리스트" aria-label="플레이리스트 제목" />
+        <div id="viewTitle" class="view-title hidden">나만의 플레이리스트</div>
+        <button id="downloadJsonBtn">JSON 저장</button>
         <button id="copyLinkBtn" class="primary">공유 링크 복사</button>
         <button id="clearBtn">전체 비우기</button>
         <button id="forkToEditBtn" class="hidden">내 목록으로 편집하기</button>
+      </div>
+
+      <div id="listBar" class="list-bar">
+        <span>목록 ID:</span>
+        <input id="listIdInput" class="list-id-input" type="text" placeholder="예: jpop, kpop" />
+        <button id="loadListBtn" class="small">불러오기</button>
+        <span id="currentFileLabel">파일: playlist.json</span>
       </div>
     </div>
 
@@ -309,7 +339,7 @@
     <!-- 플레이리스트 목록 (아티스트별 → 발매년도·앨범순 기본 정렬) -->
     <div class="card">
       <div class="section-title">
-        <span>전체</span>
+        <span>수록곡 (아티스트별 · 발매년도/앨범순)</span>
         <span id="trackCount">0곡</span>
       </div>
       <div id="playlistContainer"></div>
@@ -319,10 +349,23 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const isViewMode = new URLSearchParams(location.search).get("view") === "1";
+    const urlParams = new URLSearchParams(location.search);
+    const isViewMode = urlParams.get("view") === "1";
+
+    function sanitizeListId(raw) {
+      return (raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "");
+    }
+
+    function getJsonFileName(listId) {
+      return listId ? `${listId}.json` : "playlist.json";
+    }
 
     const state = {
-      title: "제이팝 플레이리스트",
+      listId: sanitizeListId(urlParams.get("list")),
+      title: "나만의 플레이리스트",
       tracks: [],
       artistComments: {},
       trackComments: {},
@@ -332,6 +375,10 @@
 
     const titleInput = document.getElementById("playlistTitle");
     const viewTitle = document.getElementById("viewTitle");
+    const listBar = document.getElementById("listBar");
+    const listIdInput = document.getElementById("listIdInput");
+    const loadListBtn = document.getElementById("loadListBtn");
+    const currentFileLabel = document.getElementById("currentFileLabel");
     const searchCard = document.getElementById("searchCard");
     const countrySelect = document.getElementById("countrySelect");
     const searchForm = document.getElementById("searchForm");
@@ -339,10 +386,17 @@
     const searchResults = document.getElementById("searchResults");
     const playlistContainer = document.getElementById("playlistContainer");
     const trackCount = document.getElementById("trackCount");
+    const downloadJsonBtn = document.getElementById("downloadJsonBtn");
     const copyLinkBtn = document.getElementById("copyLinkBtn");
     const clearBtn = document.getElementById("clearBtn");
     const forkToEditBtn = document.getElementById("forkToEditBtn");
     const toast = document.getElementById("toast");
+
+    function updateFileLabel() {
+      const fileName = getJsonFileName(state.listId);
+      currentFileLabel.textContent = `파일: ${fileName}`;
+      downloadJsonBtn.textContent = `${fileName} 저장`;
+    }
 
     function getLangByCountry(country) {
       if (country === "JP") return "ja_jp";
@@ -358,18 +412,24 @@
       if (isViewMode) {
         titleInput.classList.add("hidden");
         viewTitle.classList.remove("hidden");
+        listBar.classList.add("hidden");
         searchCard.classList.add("hidden");
+        downloadJsonBtn.classList.add("hidden");
         copyLinkBtn.classList.add("hidden");
         clearBtn.classList.add("hidden");
         forkToEditBtn.classList.remove("hidden");
       } else {
         titleInput.classList.remove("hidden");
         viewTitle.classList.add("hidden");
+        listBar.classList.remove("hidden");
         searchCard.classList.remove("hidden");
+        downloadJsonBtn.classList.remove("hidden");
         copyLinkBtn.classList.remove("hidden");
         clearBtn.classList.remove("hidden");
         forkToEditBtn.classList.add("hidden");
       }
+      listIdInput.value = state.listId;
+      updateFileLabel();
     }
 
     function showToast(msg) {
@@ -406,9 +466,17 @@
       return payload;
     }
 
-    function buildShareURL(viewOnly) {
+    function buildFixedShareURL() {
+      const url = new URL(`${location.origin}${location.pathname}`);
+      if (state.listId) url.searchParams.set("list", state.listId);
+      url.searchParams.set("view", "1");
+      return url.toString();
+    }
+
+    function buildPayloadURL(viewOnly) {
       const payload = buildPayload();
       const params = new URLSearchParams();
+      if (state.listId) params.set("list", state.listId);
       if (payload.t || payload.ids.length > 0) {
         params.set("data", JSON.stringify(payload));
       }
@@ -420,15 +488,12 @@
     }
 
     function syncURL() {
-      const params = new URLSearchParams(location.search);
+      if (isViewMode) return;
+      const params = new URLSearchParams();
+      if (state.listId) params.set("list", state.listId);
       const payload = buildPayload();
       if (payload.t || payload.ids.length > 0) {
         params.set("data", JSON.stringify(payload));
-      } else {
-        params.delete("data");
-      }
-      if (isViewMode) {
-        params.set("view", "1");
       }
       const query = params.toString();
       const newUrl = query ? `${location.pathname}?${query}` : location.pathname;
@@ -720,6 +785,38 @@
       return new Map((data.results || []).map(item => [String(item.trackId), item]));
     }
 
+    async function hydrateTracksFromIds(ids) {
+      if (!Array.isArray(ids) || ids.length === 0) return [];
+      const [jpMap, krMap] = await Promise.all([
+        fetchLookupByStore(ids, "JP").catch(() => new Map()),
+        fetchLookupByStore(ids, "KR").catch(() => new Map()),
+      ]);
+
+      return ids
+        .map(id => {
+          const key = String(id);
+          const jpItem = jpMap.get(key);
+          const krItem = krMap.get(key);
+          if (!jpItem && !krItem) return null;
+          if (jpItem && krItem) {
+            return hasNonLatinScript(jpItem.trackName)
+              ? preferOriginalMetadata(jpItem, krItem)
+              : preferOriginalMetadata(krItem, jpItem);
+          }
+          return jpItem || krItem;
+        })
+        .filter(Boolean);
+    }
+
+    function applyPayloadMeta(payload) {
+      state.title = (payload && payload.t) ? payload.t : "나만의 플레이리스트";
+      state.artistComments = (payload && payload.ac && typeof payload.ac === "object") ? payload.ac : {};
+      state.trackComments = (payload && payload.tc && typeof payload.tc === "object") ? payload.tc : {};
+      titleInput.value = state.title;
+      viewTitle.textContent = state.title;
+      document.title = state.title;
+    }
+
     searchForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const term = searchInput.value.trim();
@@ -739,7 +836,6 @@
           return;
         }
 
-        // 선택 국가에서 영문 표기만 내려온 곡은 JP/KR 스토어로 원어 메타데이터 보완 시도
         const fallbackCountries = ["JP", "KR"].filter(c => c !== country);
         for (const fbCountry of fallbackCountries) {
           const idsToCheck = items
@@ -765,14 +861,37 @@
       syncURL();
     });
 
+    listIdInput.addEventListener("input", () => {
+      state.listId = sanitizeListId(listIdInput.value);
+      updateFileLabel();
+    });
+
+    loadListBtn.addEventListener("click", () => {
+      const nextId = sanitizeListId(listIdInput.value);
+      const nextUrl = new URL(`${location.origin}${location.pathname}`);
+      if (nextId) nextUrl.searchParams.set("list", nextId);
+      location.href = nextUrl.toString();
+    });
+
+    downloadJsonBtn.addEventListener("click", () => {
+      const fileName = getJsonFileName(state.listId);
+      const payload = buildPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`${fileName} 파일을 다운로드했습니다.`);
+    });
+
     copyLinkBtn.addEventListener("click", async () => {
-      syncURL();
-      const shareUrl = buildShareURL(true);
+      const shareUrl = buildFixedShareURL();
       try {
         await navigator.clipboard.writeText(shareUrl);
-        showToast("공유용 보기 링크를 복사했습니다.");
+        showToast("고정 공유 링크를 복사했습니다.");
       } catch {
-        prompt("아래 공유 링크를 복사해 주세요.", shareUrl);
+        prompt("아래 고정 공유 링크를 복사해 주세요.", shareUrl);
       }
     });
 
@@ -790,71 +909,66 @@
     });
 
     forkToEditBtn.addEventListener("click", () => {
-      location.href = buildShareURL(false);
+      location.href = buildPayloadURL(false);
     });
 
-    async function loadFromURL() {
+    async function loadInitialData() {
       applyModeUI();
-      const params = new URLSearchParams(location.search);
-      const dataParam = params.get("data");
+      const dataParam = urlParams.get("data");
+      const fileName = getJsonFileName(state.listId);
 
-      if (!dataParam) {
+      // 1) view=1 공유 링크: 해당 list의 JSON 파일을 매번 새로 불러옴
+      if (isViewMode) {
+        playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
+        try {
+          const res = await fetch(`./${fileName}?t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const payload = await res.json();
+            applyPayloadMeta(payload);
+            state.tracks = await hydrateTracksFromIds(payload.ids || []);
+            renderPlaylist();
+            return;
+          }
+        } catch {}
+
+        if (dataParam) {
+          try {
+            const payload = JSON.parse(dataParam);
+            applyPayloadMeta(payload);
+            state.tracks = await hydrateTracksFromIds(payload.ids || []);
+          } catch {}
+        }
         renderPlaylist();
         return;
       }
 
-      let payload;
+      // 2) 편집 모드: URL에 data가 있으면 우선 사용, 없으면 해당 JSON 불러오기
+      if (dataParam) {
+        try {
+          const payload = JSON.parse(dataParam);
+          applyPayloadMeta(payload);
+          playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
+          state.tracks = await hydrateTracksFromIds(payload.ids || []);
+          renderPlaylist();
+          return;
+        } catch {}
+      }
+
       try {
-        payload = JSON.parse(dataParam);
-      } catch {
-        renderPlaylist();
-        return;
-      }
+        const res = await fetch(`./${fileName}?t=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const payload = await res.json();
+          applyPayloadMeta(payload);
+          playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
+          state.tracks = await hydrateTracksFromIds(payload.ids || []);
+          syncURL();
+        }
+      } catch {}
 
-      if (payload.t) {
-        state.title = payload.t;
-        titleInput.value = payload.t;
-        viewTitle.textContent = payload.t;
-        document.title = payload.t;
-      }
-      if (payload.ac && typeof payload.ac === "object") state.artistComments = payload.ac;
-      if (payload.tc && typeof payload.tc === "object") state.trackComments = payload.tc;
-
-      const ids = Array.isArray(payload.ids) ? payload.ids : [];
-      if (ids.length === 0) {
-        renderPlaylist();
-        return;
-      }
-
-      playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
-      try {
-        const [jpMap, krMap] = await Promise.all([
-          fetchLookupByStore(ids, "JP").catch(() => new Map()),
-          fetchLookupByStore(ids, "KR").catch(() => new Map()),
-        ]);
-
-        state.tracks = ids
-          .map(id => {
-            const key = String(id);
-            const jpItem = jpMap.get(key);
-            const krItem = krMap.get(key);
-            if (!jpItem && !krItem) return null;
-            if (jpItem && krItem) {
-              // 일본어 문자가 있으면 JP 우선, 아니면 KR 우선
-              return hasNonLatinScript(jpItem.trackName)
-                ? preferOriginalMetadata(jpItem, krItem)
-                : preferOriginalMetadata(krItem, jpItem);
-            }
-            return jpItem || krItem;
-          })
-          .filter(Boolean);
-      } catch {
-        showToast("플레이리스트를 불러오지 못했습니다.");
-      }
       renderPlaylist();
     }
 
-    loadFromURL();
+    loadInitialData();
   </script>
 </body>
 </html>

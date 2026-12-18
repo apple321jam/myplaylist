@@ -305,8 +305,8 @@
     <!-- 상단: 제목 & 버튼 & 목록 전환 -->
     <div class="card">
       <div class="header-row">
-        <input id="playlistTitle" class="title-input" type="text" value="나만의 플레이리스트" aria-label="플레이리스트 제목" />
-        <div id="viewTitle" class="view-title hidden">나만의 플레이리스트</div>
+        <input id="playlistTitle" class="title-input" type="text" value="김얼음의 플레이리스트" aria-label="플레이리스트 제목" />
+        <div id="viewTitle" class="view-title hidden">김얼음의 플레이리스트</div>
         <button id="downloadJsonBtn">JSON 저장</button>
         <button id="copyLinkBtn" class="primary">공유 링크 복사</button>
         <button id="clearBtn">전체 비우기</button>
@@ -365,7 +365,7 @@
 
     const state = {
       listId: sanitizeListId(urlParams.get("list")),
-      title: "나만의 플레이리스트",
+      title: "김얼음의 플레이리스트",
       tracks: [],
       artistComments: {},
       trackComments: {},
@@ -809,7 +809,7 @@
     }
 
     function applyPayloadMeta(payload) {
-      state.title = (payload && payload.t) ? payload.t : "나만의 플레이리스트";
+      state.title = (payload && payload.t) ? payload.t : "김얼음의 플레이리스트";
       state.artistComments = (payload && payload.ac && typeof payload.ac === "object") ? payload.ac : {};
       state.trackComments = (payload && payload.tc && typeof payload.tc === "object") ? payload.tc : {};
       titleInput.value = state.title;

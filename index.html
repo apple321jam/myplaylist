@@ -310,7 +310,6 @@
         <button id="downloadJsonBtn">JSON 저장</button>
         <button id="copyLinkBtn" class="primary">공유 링크 복사</button>
         <button id="clearBtn">전체 비우기</button>
-        <button id="forkToEditBtn" class="hidden">내 목록으로 편집하기</button>
       </div>
 
       <div id="listBar" class="list-bar">
@@ -389,7 +388,6 @@
     const downloadJsonBtn = document.getElementById("downloadJsonBtn");
     const copyLinkBtn = document.getElementById("copyLinkBtn");
     const clearBtn = document.getElementById("clearBtn");
-    const forkToEditBtn = document.getElementById("forkToEditBtn");
     const toast = document.getElementById("toast");
 
     function updateFileLabel() {
@@ -417,7 +415,6 @@
         downloadJsonBtn.classList.add("hidden");
         copyLinkBtn.classList.add("hidden");
         clearBtn.classList.add("hidden");
-        forkToEditBtn.classList.remove("hidden");
       } else {
         titleInput.classList.remove("hidden");
         viewTitle.classList.add("hidden");
@@ -426,7 +423,6 @@
         downloadJsonBtn.classList.remove("hidden");
         copyLinkBtn.classList.remove("hidden");
         clearBtn.classList.remove("hidden");
-        forkToEditBtn.classList.add("hidden");
       }
       listIdInput.value = state.listId;
       updateFileLabel();
@@ -906,10 +902,6 @@
       syncURL();
       renderPlaylist();
       renderSearchResults(lastSearchResults);
-    });
-
-    forkToEditBtn.addEventListener("click", () => {
-      location.href = buildPayloadURL(false);
     });
 
     async function loadInitialData() {

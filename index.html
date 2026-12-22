@@ -324,7 +324,7 @@
       <div id="searchResults" class="track-list" style="margin-top: 12px;"></div>
     </div>
 
-    <!-- 플레이리스트 목록 (앨범 아티스트별 → 발매년도·앨범순 기본 정렬) -->
+    <!-- 플레이리스트 목록 (아티스트별 → 발매년도·앨범순 기본 정렬) -->
     <div class="card">
       <div class="section-title">
         <span>전체</span>
@@ -337,16 +337,6 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const ARTIST_ALIASES = {
-      "요네즈 켄시": "米津玄師",
-      "Kenshi Yonezu": "米津玄師",
-    };
-
-    function normalizeArtistName(name) {
-      const trimmed = (name || "").trim();
-      return ARTIST_ALIASES[trimmed] || trimmed;
-    }
-
     const urlParams = new URLSearchParams(location.search);
     const isViewMode = urlParams.get("view") === "1";
 
@@ -403,15 +393,6 @@
 
     function hasNonLatinScript(text) {
       return /[^\u0000-\u024F\s\d.,!?'"()\-&/:;@~+_=[\]{}|\\<>^`´¨]/.test(text || "");
-    }
-
-    function hasJapaneseScript(text) {
-      return /[\u3040-\u30FF\u31F0-\u31FF]/.test(text || "");
-    }
-
-    function getAlbumArtist(track) {
-      const raw = (track.collectionArtistName || track.artistName || "아티스트 미상").trim();
-      return normalizeArtistName(raw);
     }
 
     function applyModeUI() {
@@ -477,6 +458,20 @@
       return url.toString();
     }
 
+    function buildPayloadURL(viewOnly) {
+      const payload = buildPayload();
+      const params = new URLSearchParams();
+      if (state.listId) params.set("list", state.listId);
+      if (payload.t || payload.ids.length > 0) {
+        params.set("data", JSON.stringify(payload));
+      }
+      if (viewOnly) {
+        params.set("view", "1");
+      }
+      const query = params.toString();
+      return query ? `${location.origin}${location.pathname}?${query}` : `${location.origin}${location.pathname}`;
+    }
+
     function syncURL() {
       if (isViewMode) return;
       const params = new URLSearchParams();
@@ -496,6 +491,7 @@
       const row = document.createElement("div");
       row.className = "track-row";
 
+      const isPlaying = state.playingId === track.trackId && !state.audio.paused;
       const isAdded = state.tracks.some(t => t.trackId === track.trackId);
 
       const img = document.createElement("img");
@@ -510,7 +506,7 @@
       name.textContent = track.trackName || "제목 없음";
       const meta = document.createElement("div");
       meta.className = "track-artist";
-      meta.textContent = `${getAlbumArtist(track)} · ${track.collectionName || ""}`;
+      meta.textContent = `${track.artistName || ""} · ${track.collectionName || ""}`;
       info.append(name, meta);
 
       const actions = document.createElement("div");
@@ -559,9 +555,9 @@
 
       const artistMap = new Map();
       state.tracks.forEach(track => {
-        const albumArtist = getAlbumArtist(track);
-        if (!artistMap.has(albumArtist)) artistMap.set(albumArtist, []);
-        artistMap.get(albumArtist).push(track);
+        const artist = track.artistName || "아티스트 미상";
+        if (!artistMap.has(artist)) artistMap.set(artist, []);
+        artistMap.get(artist).push(track);
       });
 
       const sortedArtists = [...artistMap.keys()].sort((a, b) => a.localeCompare(b, "ko"));
@@ -588,18 +584,7 @@
           return (a.trackName || "").localeCompare(b.trackName || "", "ko");
         });
 
-        const rawArtistNames = [
-          ...new Set(
-            tracks
-              .map(t => (t.collectionArtistName || t.artistName || "").trim())
-              .filter(Boolean)
-          ),
-        ];
-        const artistCommentVal = (
-          state.artistComments[artist] ||
-          rawArtistNames.map(n => state.artistComments[n]).find(v => v && v.trim()) ||
-          ""
-        ).trim();
+        const artistCommentVal = (state.artistComments[artist] || "").trim();
 
         const groupEl = document.createElement("div");
         groupEl.className = "artist-group";
@@ -625,14 +610,9 @@
           artistCommentInput.className = "comment-input";
           artistCommentInput.rows = 1;
           artistCommentInput.placeholder = "이 아티스트에 대한 코멘트 (선택)";
-          artistCommentInput.value = artistCommentVal;
+          artistCommentInput.value = state.artistComments[artist] || "";
           artistCommentInput.addEventListener("input", () => {
             state.artistComments[artist] = artistCommentInput.value;
-            rawArtistNames.forEach(n => {
-              if (n !== artist && Object.prototype.hasOwnProperty.call(state.artistComments, n)) {
-                delete state.artistComments[n];
-              }
-            });
             syncURL();
           });
           headerEl.append(artistCommentInput);
@@ -649,6 +629,8 @@
 
           const row = document.createElement("div");
           row.className = "track-row";
+
+          const isPlaying = state.playingId === track.trackId && !state.audio.paused;
 
           const img = document.createElement("img");
           img.className = "artwork";
@@ -673,6 +655,10 @@
             delBtn.className = "small";
             delBtn.textContent = "삭제";
             delBtn.onclick = () => {
+              if (state.playingId === track.trackId) {
+                state.audio.pause();
+                state.playingId = null;
+              }
               state.tracks = state.tracks.filter(t => t.trackId !== track.trackId);
               delete state.trackComments[String(track.trackId)];
               syncURL();
@@ -714,28 +700,18 @@
       });
     }
 
-    function pickBestText(primaryText, secondaryText, preferJapanese) {
-      if (!secondaryText) return primaryText;
-      if (!primaryText) return secondaryText;
-      if (preferJapanese) {
-        if (!hasJapaneseScript(primaryText) && hasJapaneseScript(secondaryText)) return secondaryText;
-        return primaryText;
-      }
-      if (!hasNonLatinScript(primaryText) && hasNonLatinScript(secondaryText)) return secondaryText;
-      return primaryText;
-    }
-
-    function preferOriginalMetadata(primary, secondary, preferJapanese = false) {
+    function preferOriginalMetadata(primary, secondary) {
       if (!secondary) return primary;
       const merged = { ...primary };
-      merged.trackName = pickBestText(merged.trackName, secondary.trackName, preferJapanese);
-      merged.artistName = pickBestText(merged.artistName, secondary.artistName, preferJapanese);
-      merged.collectionArtistName = pickBestText(
-        merged.collectionArtistName,
-        secondary.collectionArtistName,
-        preferJapanese
-      );
-      merged.collectionName = pickBestText(merged.collectionName, secondary.collectionName, preferJapanese);
+      if (!hasNonLatinScript(merged.trackName) && hasNonLatinScript(secondary.trackName)) {
+        merged.trackName = secondary.trackName;
+      }
+      if (!hasNonLatinScript(merged.artistName) && hasNonLatinScript(secondary.artistName)) {
+        merged.artistName = secondary.artistName;
+      }
+      if (!hasNonLatinScript(merged.collectionName) && hasNonLatinScript(secondary.collectionName)) {
+        merged.collectionName = secondary.collectionName;
+      }
       return merged;
     }
 
@@ -761,13 +737,9 @@
           const krItem = krMap.get(key);
           if (!jpItem && !krItem) return null;
           if (jpItem && krItem) {
-            const jpHasJa =
-              hasJapaneseScript(jpItem.collectionArtistName) ||
-              hasJapaneseScript(jpItem.artistName) ||
-              hasJapaneseScript(jpItem.trackName);
-            return jpHasJa
-              ? preferOriginalMetadata(jpItem, krItem, true)
-              : preferOriginalMetadata(krItem, jpItem, false);
+            return hasNonLatinScript(jpItem.trackName)
+              ? preferOriginalMetadata(jpItem, krItem)
+              : preferOriginalMetadata(krItem, jpItem);
           }
           return jpItem || krItem;
         })
@@ -805,13 +777,11 @@
         const fallbackCountries = ["JP", "KR"].filter(c => c !== country);
         for (const fbCountry of fallbackCountries) {
           const idsToCheck = items
-            .filter(t => !hasNonLatinScript(t.trackName) || !hasNonLatinScript(getAlbumArtist(t)))
+            .filter(t => !hasNonLatinScript(t.trackName) || !hasNonLatinScript(t.artistName))
             .map(t => t.trackId);
           if (idsToCheck.length === 0) break;
           const fbMap = await fetchLookupByStore(idsToCheck, fbCountry);
-          items = items.map(t =>
-            preferOriginalMetadata(t, fbMap.get(String(t.trackId)), fbCountry === "JP")
-          );
+          items = items.map(t => preferOriginalMetadata(t, fbMap.get(String(t.trackId))));
         }
 
         lastSearchResults = items;
@@ -866,6 +836,8 @@
     clearBtn.addEventListener("click", () => {
       if (state.tracks.length === 0) return;
       if (!confirm("수록곡과 코멘트를 모두 삭제할까요?")) return;
+      state.audio.pause();
+      state.playingId = null;
       state.tracks = [];
       state.artistComments = {};
       state.trackComments = {};
@@ -879,6 +851,7 @@
       const dataParam = urlParams.get("data");
       const fileName = getJsonFileName(state.listId);
 
+      // 1) view=1 공유 링크: 해당 list의 JSON 파일을 매번 새로 불러옴
       if (isViewMode) {
         playlistContainer.innerHTML = `<div class="empty">플레이리스트를 불러오는 중...</div>`;
         try {
@@ -903,6 +876,7 @@
         return;
       }
 
+      // 2) 편집 모드: URL에 data가 있으면 우선 사용, 없으면 해당 JSON 불러오기
       if (dataParam) {
         try {
           const payload = JSON.parse(dataParam);

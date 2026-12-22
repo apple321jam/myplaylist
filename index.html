@@ -337,6 +337,16 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    const ARTIST_ALIASES = {
+      "요네즈 켄시": "米津玄師",
+      "Kenshi Yonezu": "米津玄師",
+    };
+
+    function normalizeArtistName(name) {
+      const trimmed = (name || "").trim();
+      return ARTIST_ALIASES[trimmed] || trimmed;
+    }
+
     const urlParams = new URLSearchParams(location.search);
     const isViewMode = urlParams.get("view") === "1";
 
@@ -400,7 +410,8 @@
     }
 
     function getAlbumArtist(track) {
-      return (track.collectionArtistName || track.artistName || "아티스트 미상").trim();
+      const raw = (track.collectionArtistName || track.artistName || "아티스트 미상").trim();
+      return normalizeArtistName(raw);
     }
 
     function applyModeUI() {
@@ -577,7 +588,18 @@
           return (a.trackName || "").localeCompare(b.trackName || "", "ko");
         });
 
-        const artistCommentVal = (state.artistComments[artist] || "").trim();
+        const rawArtistNames = [
+          ...new Set(
+            tracks
+              .map(t => (t.collectionArtistName || t.artistName || "").trim())
+              .filter(Boolean)
+          ),
+        ];
+        const artistCommentVal = (
+          state.artistComments[artist] ||
+          rawArtistNames.map(n => state.artistComments[n]).find(v => v && v.trim()) ||
+          ""
+        ).trim();
 
         const groupEl = document.createElement("div");
         groupEl.className = "artist-group";
@@ -603,9 +625,14 @@
           artistCommentInput.className = "comment-input";
           artistCommentInput.rows = 1;
           artistCommentInput.placeholder = "이 아티스트에 대한 코멘트 (선택)";
-          artistCommentInput.value = state.artistComments[artist] || "";
+          artistCommentInput.value = artistCommentVal;
           artistCommentInput.addEventListener("input", () => {
             state.artistComments[artist] = artistCommentInput.value;
+            rawArtistNames.forEach(n => {
+              if (n !== artist && Object.prototype.hasOwnProperty.call(state.artistComments, n)) {
+                delete state.artistComments[n];
+              }
+            });
             syncURL();
           });
           headerEl.append(artistCommentInput);
